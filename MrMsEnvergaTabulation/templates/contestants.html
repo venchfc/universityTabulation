@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}Contestants - Pageant Scoring{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Contestants</h2>
+    <a href="{{ url_for('add_contestant') }}" class="btn btn-primary">
+        Add Contestant
+    </a>
+</div>
+
+{% if divisions %}
+    {% for division in divisions %}
+        {% set division_label = division_labels.get(division, division|title) %}
+        {% set division_contestants = contestants_by_division.get(division, []) %}
+        <div class="d-flex justify-content-between align-items-center mt-4 mb-2">
+            <h4 class="mb-0" style="color: #880015;">{{ division_label }} Division</h4>
+            <span class="badge bg-secondary">{{ division_contestants|length }}</span>
+        </div>
+
+        {% if division_contestants %}
+        <div class="table-responsive">
+            <table class="table">
+                <thead class="table-dark">
+                    <tr>
+                        <th style="width: 110px;">Contestant #</th>
+                        <th>Name</th>
+                        <th style="width: 160px;">Added</th>
+                        <th style="width: 160px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for contestant in division_contestants %}
+                    <tr>
+                        <td><strong>{{ contestant.number }}</strong></td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                {% if contestant.photo_data_url %}
+                                    <img src="{{ contestant.photo_data_url }}" alt="{{ contestant.name }}" style="width: 36px; height: 36px; object-fit: cover; border-radius: 6px;">
+                                {% elif contestant.photo_filename %}
+                                    <img src="{{ url_for('static', filename='images/contestants/' ~ contestant.photo_filename) }}" alt="{{ contestant.name }}" style="width: 36px; height: 36px; object-fit: cover; border-radius: 6px;">
+                                {% else %}
+                                    <div class="d-flex align-items-center justify-content-center" style="width: 36px; height: 36px; border-radius: 6px; background: #f2f2f2;">
+                                        <i class="bi bi-person-circle" style="color: #888;"></i>
+                                    </div>
+                                {% endif %}
+                                <strong>{{ contestant.name }}</strong>
+                            </div>
+                        </td>
+                        <td><span class="text-muted">{{ contestant.created_at.strftime('%Y-%m-%d') }}</span></td>
+                        <td>
+                            <div class="d-flex gap-2 flex-wrap">
+                                <a href="{{ url_for('edit_contestant', contestant_id=contestant.id) }}" class="btn btn-sm btn-warning" style="min-width: 72px;">
+                                    Edit
+                                </a>
+                                <button onclick="deleteContestant({{ contestant.id }}, {{ contestant.number }}, '{{ contestant.name }}')" class="btn btn-sm btn-primary" style="min-width: 72px;">
+                                    Delete
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="alert alert-info">
+            No contestants added yet for {{ division_label }} division.
+        </div>
+        {% endif %}
+    {% endfor %}
+
+    <div class="alert alert-info mt-4">
+        Total Contestants: <strong>{{ total_contestants }}</strong>
+    </div>
+{% else %}
+    <div class="alert alert-warning">
+        No contestants added yet. 
+        <a href="{{ url_for('add_contestant') }}" class="alert-link">Add your first contestant</a> to get started.
+    </div>
+{% endif %}
+
+<form id="deleteForm" method="POST" style="display: none;">
+</form>
+
+<script>
+function deleteContestant(contestantId, number, name) {
+    if (confirm(`Are you sure you want to delete Contestant #${number} - ${name}?\n\nThis will also delete all their scores. This action cannot be undone!`)) {
+        const form = document.getElementById('deleteForm');
+        form.action = `/contestant/${contestantId}/delete`;
+        form.submit();
+    }
+}
+</script>
+{% endblock %}
